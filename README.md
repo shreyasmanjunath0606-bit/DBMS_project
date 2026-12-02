@@ -87,10 +87,13 @@ Vercel's Flask preset runs the app from [main.py](main.py) and serves `public/` 
    $env:DB_HOST = "<aiven-host>"; $env:DB_PORT = "<aiven-port>"; $env:DB_USER = "avnadmin"
    $env:DB_PASSWORD = "<aiven-password>"; $env:DB_SSL_CA = "C:\path\to\ca.pem"
    $env:ADMIN_PASSWORD = "<choose-a-strong-admin-password>"
+   $env:MEMBER_PASSWORD = "<new-password-for-all-demo-members>"
    python init_db.py
    ```
-3. **Deploy on Vercel.** Go to *Add New → Project*, import this GitHub repo and leave the framework as **Other**. Under
-   *Environment Variables* add:
+   The demo passwords below are public, so replace them on any online copy. To change passwords later
+   **without** resetting data, set `ADMIN_PASSWORD` and/or `MEMBER_PASSWORD` and run `python init_db.py --set-passwords`.
+3. **Deploy on Vercel.** Go to *Add New → Project* and import this GitHub repo. Vercel detects Flask automatically.
+   Under *Environment Variables* add:
 
    | Name | Value |
    |---|---|
@@ -102,6 +105,8 @@ Vercel's Flask preset runs the app from [main.py](main.py) and serves `public/` 
    Click **Deploy**. Every push to `main` redeploys automatically.
 
 ## Demo logins
+
+For a local copy built with `python init_db.py`. Online copies should use their own passwords (see above).
 
 | Role | Login | Password |
 |---|---|---|

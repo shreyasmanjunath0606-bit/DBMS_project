@@ -5,7 +5,10 @@ Create the ReferNet database from the SQL files in ./sql
     python init_db.py --no-seed    -> runs 01..04 only (empty database)
     python init_db.py --queries    -> also runs 06_sample_queries.sql and prints a summary
 
-Set ADMIN_PASSWORD to replace the demo admin password (admin123) after seeding.
+    python init_db.py --set-passwords  -> only change passwords (from the env vars below), keep all data
+
+Set ADMIN_PASSWORD to replace the demo admin password (admin123), and/or MEMBER_PASSWORD to
+replace every member's demo password (password123).
 Connection settings (DB_HOST, DB_SSL, ...) come from config.py / environment variables.
 
 Understands the MySQL client's DELIMITER command, so the same .sql files also
@@ -113,26 +116,51 @@ def run_file(conn, path, show_results=False):
                 raise SystemExit(1)
 
 
+def apply_passwords(conn):
+    """Replace the public demo passwords using ADMIN_PASSWORD / MEMBER_PASSWORD (each optional).
+    Every member gets their own salted hash of MEMBER_PASSWORD."""
+    from werkzeug.security import generate_password_hash
+    db = config.DB_NAME
+    with conn.cursor() as cur:
+        admin_pw = os.environ.get("ADMIN_PASSWORD")
+        if admin_pw:
+            cur.execute(f"UPDATE {db}.admins SET password_hash = %s WHERE username = 'admin'",
+                        (generate_password_hash(admin_pw),))
+            print("-> admin password replaced from ADMIN_PASSWORD")
+        member_pw = os.environ.get("MEMBER_PASSWORD")
+        if member_pw:
+            cur.execute(f"SELECT user_id FROM {db}.users")
+            ids = [r[0] for r in cur.fetchall()]
+            for uid in ids:
+                cur.execute(f"UPDATE {db}.users SET password_hash = %s WHERE user_id = %s",
+                            (generate_password_hash(member_pw), uid))
+            print(f"-> password replaced for {len(ids)} member(s) from MEMBER_PASSWORD")
+
+
 def main():
     args = set(sys.argv[1:])
+    conn = pymysql.connect(**config.connect_kwargs(with_database=False))
+
+    if "--set-passwords" in args:           # change passwords only, keep all data
+        if not (os.environ.get("ADMIN_PASSWORD") or os.environ.get("MEMBER_PASSWORD")):
+            print("Set ADMIN_PASSWORD and/or MEMBER_PASSWORD first.")
+            raise SystemExit(1)
+        try:
+            apply_passwords(conn)
+        finally:
+            conn.close()
+        print("\nPasswords updated. No other data was changed.")
+        return
+
     files = ["01_schema.sql", "02_functions_procedures.sql", "03_triggers.sql", "04_views.sql"]
     if "--no-seed" not in args:
         files.append("05_seed_data.sql")
-
-    conn = pymysql.connect(**config.connect_kwargs(with_database=False))
     try:
         for name in files:
             run_file(conn, SQL_DIR / name)
         if "--queries" in args:
             run_file(conn, SQL_DIR / "06_sample_queries.sql", show_results=True)
-
-        admin_pw = os.environ.get("ADMIN_PASSWORD")
-        if admin_pw:
-            from werkzeug.security import generate_password_hash
-            with conn.cursor() as cur:
-                cur.execute(f"UPDATE {config.DB_NAME}.admins SET password_hash = %s WHERE username = 'admin'",
-                            (generate_password_hash(admin_pw),))
-            print("-> admin password replaced from ADMIN_PASSWORD")
+        apply_passwords(conn)
     finally:
         conn.close()
     print(f"\nDatabase '{config.DB_NAME}' is ready.")
