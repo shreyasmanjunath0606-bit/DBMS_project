@@ -28,15 +28,16 @@ dbms_pro/
 │   └── 06_sample_queries.sql         15 demo queries + constraint-violation demos for the viva
 ├── app/                              Flask application (raw SQL via PyMySQL, no ORM)
 │   ├── auth.py  member.py  admin.py  tree.py  db.py
-│   ├── templates/                    Bootstrap 5 pages
-│   └── static/css/style.css
+│   └── templates/                    Bootstrap 5 pages
+├── public/static/css/style.css       styles (in public/ so Vercel's CDN serves them)
 ├── docs/
 │   ├── ReferNet_Project_Report.docx  30-page project report (fill in names on the cover page)
 │   ├── DATABASE_DESIGN.md            design notes with Mermaid ER diagram
 │   └── er_diagram.png                ER diagram image
 ├── config.py                         DB connection settings
 ├── init_db.py                        builds the database from sql/
-├── run.py                            starts the web server
+├── run.py                            starts the web server locally
+├── main.py                           entry point used by Vercel
 └── requirements.txt
 ```
 
@@ -73,7 +74,7 @@ MySQL 8.4 was installed with winget, but not as a Windows service. Its data fold
 
 ## Deploying online (Vercel + hosted MySQL)
 
-Vercel runs the Flask app ([api/index.py](api/index.py) + [vercel.json](vercel.json)). The database must be a
+Vercel's Flask preset runs the app from [main.py](main.py) and serves `public/` from its CDN. The database must be a
 **real MySQL 8** server, because the project needs stored procedures and triggers. **Aiven for MySQL**
 (free plan) works. TiDB Serverless and PlanetScale do **not** support triggers or stored procedures.
 

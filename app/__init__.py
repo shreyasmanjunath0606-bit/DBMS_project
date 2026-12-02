@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from decimal import Decimal
 
@@ -40,7 +41,9 @@ def initials(name):
 
 
 def create_app():
-    app = Flask(__name__)
+    # Static files live in /public so Vercel's CDN can serve them; Flask serves the same folder locally.
+    app = Flask(__name__, static_folder=os.path.join(os.path.dirname(os.path.dirname(__file__)), "public", "static"),
+                static_url_path="/static")
     app.config["SECRET_KEY"] = config.SECRET_KEY
 
     app.teardown_appcontext(close_db)
