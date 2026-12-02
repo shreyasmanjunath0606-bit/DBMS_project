@@ -50,7 +50,7 @@ def create_app():
 
     @app.context_processor
     def inject_globals():
-        return {"now": datetime.now(), "session": session}
+        return {"now": datetime.now(), "session": session, "show_demo": config.SHOW_DEMO_LOGINS}
 
     from .auth import bp as auth_bp
     from .member import bp as member_bp

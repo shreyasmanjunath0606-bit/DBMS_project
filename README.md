@@ -71,6 +71,35 @@ MySQL 8.4 was installed with winget, but not as a Windows service. Its data fold
 ```
 `python init_db.py` can be re-run at any time to reset the demo data.
 
+## Deploying online (Vercel + hosted MySQL)
+
+Vercel runs the Flask app ([api/index.py](api/index.py) + [vercel.json](vercel.json)). The database must be a
+**real MySQL 8** server, because the project needs stored procedures and triggers. **Aiven for MySQL**
+(free plan) works. TiDB Serverless and PlanetScale do **not** support triggers or stored procedures.
+
+1. **Create the database.** On [aiven.io](https://aiven.io) create a free *MySQL* service. From its
+   overview page, note the host, port, user (`avnadmin`) and password, and download the **CA certificate**.
+   In *Advanced configuration*, turn on `mysql.log_bin_trust_function_creators`. Without it, creating
+   triggers and functions fails.
+2. **Load the schema and data from your PC** (keep `DB_NAME` as `refernet_db`):
+   ```powershell
+   $env:DB_HOST = "<aiven-host>"; $env:DB_PORT = "<aiven-port>"; $env:DB_USER = "avnadmin"
+   $env:DB_PASSWORD = "<aiven-password>"; $env:DB_SSL_CA = "C:\path\to\ca.pem"
+   $env:ADMIN_PASSWORD = "<choose-a-strong-admin-password>"
+   python init_db.py
+   ```
+3. **Deploy on Vercel.** Go to *Add New → Project*, import this GitHub repo and leave the framework as **Other**. Under
+   *Environment Variables* add:
+
+   | Name | Value |
+   |---|---|
+   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | from Aiven |
+   | `DB_SSL_CA` | the full text of `ca.pem` (starts with `-----BEGIN CERTIFICATE-----`) |
+   | `SECRET_KEY` | a long random string |
+   | `SHOW_DEMO_LOGINS` | `false` (hides the demo passwords on the login page) |
+
+   Click **Deploy**. Every push to `main` redeploys automatically.
+
 ## Demo logins
 
 | Role | Login | Password |

@@ -33,11 +33,13 @@
           <p class="text-center small text-muted mt-3 mb-0">New here? You need a sponsor's referral link to
             <a href="{{ url_for('auth.register') }}">register</a>.</p>
         {% endif %}
+        {% if show_demo %}
         <div class="mt-3 p-2 bg-light rounded small text-muted">
           <i class="bi bi-info-circle"></i> Demo:
           {% if mode == 'admin' %}<code>admin</code> / <code>admin123</code>
           {% else %}<code>arjun@refernet.test</code> / <code>password123</code>{% endif %}
         </div>
+        {% endif %}
       </div>
     </div>
   </div>

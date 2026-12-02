@@ -5,9 +5,13 @@ Create the ReferNet database from the SQL files in ./sql
     python init_db.py --no-seed    -> runs 01..04 only (empty database)
     python init_db.py --queries    -> also runs 06_sample_queries.sql and prints a summary
 
+Set ADMIN_PASSWORD to replace the demo admin password (admin123) after seeding.
+Connection settings (DB_HOST, DB_SSL, ...) come from config.py / environment variables.
+
 Understands the MySQL client's DELIMITER command, so the same .sql files also
 run unchanged in MySQL Workbench or the mysql command-line client.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -103,6 +107,9 @@ def run_file(conn, path, show_results=False):
                         break
             except pymysql.MySQLError as exc:
                 print(f"\nFAILED in {path.name}:\n{stmt[:400]}\n\n{exc}")
+                if exc.args and exc.args[0] in (1419, 1227):
+                    print("\nHint: this server has binary logging on. Enable the setting "
+                          "'log_bin_trust_function_creators' in your MySQL provider's console, then re-run.")
                 raise SystemExit(1)
 
 
@@ -112,13 +119,20 @@ def main():
     if "--no-seed" not in args:
         files.append("05_seed_data.sql")
 
-    conn = pymysql.connect(host=config.DB_HOST, port=config.DB_PORT, user=config.DB_USER,
-                           password=config.DB_PASSWORD, autocommit=True, charset="utf8mb4")
+    conn = pymysql.connect(**config.connect_kwargs(with_database=False))
     try:
         for name in files:
             run_file(conn, SQL_DIR / name)
         if "--queries" in args:
             run_file(conn, SQL_DIR / "06_sample_queries.sql", show_results=True)
+
+        admin_pw = os.environ.get("ADMIN_PASSWORD")
+        if admin_pw:
+            from werkzeug.security import generate_password_hash
+            with conn.cursor() as cur:
+                cur.execute(f"UPDATE {config.DB_NAME}.admins SET password_hash = %s WHERE username = 'admin'",
+                            (generate_password_hash(admin_pw),))
+            print("-> admin password replaced from ADMIN_PASSWORD")
     finally:
         conn.close()
     print(f"\nDatabase '{config.DB_NAME}' is ready.")

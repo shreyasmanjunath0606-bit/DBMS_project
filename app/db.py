@@ -7,11 +7,7 @@ import config
 
 def get_db():
     if "db" not in g:
-        g.db = pymysql.connect(
-            host=config.DB_HOST, port=config.DB_PORT, user=config.DB_USER,
-            password=config.DB_PASSWORD, database=config.DB_NAME,
-            cursorclass=pymysql.cursors.DictCursor, autocommit=True, charset="utf8mb4",
-        )
+        g.db = pymysql.connect(cursorclass=pymysql.cursors.DictCursor, **config.connect_kwargs())
     return g.db
 
 
