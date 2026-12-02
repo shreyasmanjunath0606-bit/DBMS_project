@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}SQL Reports{% endblock %}
+{% block content %}
+<div class="page-title">SQL Reports</div>
+<div class="page-sub">Live results of analytical queries. Each card shows the SQL concept it uses; click "SQL" to see the query.</div>
+
+<div class="row g-3">
+{% for r in results %}
+  <div class="col-xl-6"><div class="card h-100">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>{{ r.title }} <span class="badge bg-light text-primary border ms-1">{{ r.concept }}</span></span>
+      <button class="btn btn-sm btn-link" data-bs-toggle="collapse" data-bs-target="#sql{{ loop.index }}">SQL</button>
+    </div>
+    <div class="collapse" id="sql{{ loop.index }}"><pre class="m-0 p-3 bg-dark text-light small" style="white-space:pre-wrap">{{ r.sql }}</pre></div>
+    <div class="table-responsive" style="max-height:320px"><table class="table table-sm table-hover">
+      <thead><tr>{% for c in r.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in r.rows %}<tr>{% for c in r.cols %}<td>{{ row[c].strftime('%d %b %Y') if row[c].strftime is defined else row[c] }}</td>{% endfor %}</tr>
+      {% else %}<tr><td class="text-center text-success py-3"><i class="bi bi-check-circle"></i> No rows returned</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Join{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div style="width:100%;max-width:480px">
+    <div class="auth-brand"><i class="bi bi-diagram-3-fill"></i> Refer<span>Net</span></div>
+    <div class="card auth-card" style="max-width:480px">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-1">Create your account</h5>
+        {% if sponsor %}
+          <div class="alert alert-success py-2 small mb-3"><i class="bi bi-person-check"></i>
+            You were invited by <b>{{ sponsor.full_name }}</b> ({{ sponsor.referral_code }})</div>
+        {% else %}
+          <p class="text-muted small">Enter the referral code of the member who invited you.</p>
+        {% endif %}
+
+        {% with msgs = get_flashed_messages(with_categories=true) %}
+          {% for cat, msg in msgs %}<div class="alert alert-{{ cat }} py-2 small">{{ msg }}</div>{% endfor %}
+        {% endwith %}
+
+        <form method="post" class="row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Sponsor referral code</label>
+            <input class="form-control text-uppercase" name="ref" value="{{ form.ref }}" placeholder="e.g. RN0001" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Full name</label>
+            <input class="form-control" name="full_name" value="{{ form.full_name }}" required>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Email</label>
+            <input class="form-control" type="email" name="email" value="{{ form.email }}" required>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Phone</label>
+            <input class="form-control" name="phone" value="{{ form.phone }}" pattern="\d{10,15}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Password</label>
+            <input class="form-control" type="password" name="password" minlength="6" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Confirm</label>
+            <input class="form-control" type="password" name="confirm" minlength="6" required>
+          </div>
+          <div class="col-12"><button class="btn btn-primary w-100 py-2 fw-semibold">Join network</button></div>
+        </form>
+        <p class="text-center small text-muted mt-3 mb-0">Already a member? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

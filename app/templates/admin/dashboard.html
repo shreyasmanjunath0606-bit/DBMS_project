@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-title">Admin Dashboard</div>
+<div class="page-sub">Company-wide totals from the <code>v_admin_summary</code> view.</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6 col-xl-3"><div class="card stat-card"><div><div class="label">Members</div><div class="value">{{ s.total_members }}</div><div class="hint">{{ s.active_members }} active</div></div><div class="stat-icon bg-blue"><i class="bi bi-people-fill"></i></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card stat-card"><div><div class="label">Total Sales</div><div class="value">{{ s.total_sales|inr(0) }}</div><div class="hint">{{ s.total_orders }} orders</div></div><div class="stat-icon bg-green"><i class="bi bi-bag-check"></i></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card stat-card"><div><div class="label">Commissions Paid</div><div class="value">{{ s.commissions_paid|inr(0) }}</div>
+    <div class="hint"><a href="{{ url_for('admin.commissions') }}">{{ s.pending_commission_count }} pending ({{ s.commissions_pending|inr(0) }})</a></div></div><div class="stat-icon bg-amber"><i class="bi bi-cash-coin"></i></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card stat-card"><div><div class="label">Withdrawn</div><div class="value">{{ s.total_withdrawn|inr(0) }}</div>
+    <div class="hint"><a href="{{ url_for('admin.withdrawals') }}">{{ s.pending_withdrawals }} request(s) waiting</a></div></div><div class="stat-icon bg-red"><i class="bi bi-bank"></i></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100">
+    <div class="card-header">Sales vs Commission Payout <span class="text-muted fw-normal small">· last 6 months</span></div>
+    <div class="card-body"><canvas id="salesChart" height="110"></canvas></div>
+  </div></div>
+  <div class="col-lg-4"><div class="card h-100">
+    <div class="card-header">Payout by Level</div>
+    <div class="card-body d-flex align-items-center"><canvas id="levelChart"></canvas></div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100">
+    <div class="card-header">Top Performers</div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>Rank</th><th>Member</th><th>Direct</th><th class="text-end">Earned</th></tr></thead>
+      <tbody>
+      {% for t in top %}
+        <tr><td><span class="lvl-badge">#{{ t.earner_rank }}</span></td>
+          <td><a href="{{ url_for('admin.member_detail', user_id=t.user_id) }}">{{ t.full_name }}</a> <span class="small text-muted">{{ t.referral_code }}</span></td>
+          <td>{{ t.direct_team }}</td><td class="text-end fw-semibold">{{ t.total_earned|inr }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div></div>
+  <div class="col-lg-6"><div class="card h-100">
+    <div class="card-header d-flex justify-content-between">Latest Registrations <span class="small text-muted fw-normal">wallet: {{ s.wallet_liability|inr(0) }} held</span></div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>Member</th><th>Sponsor</th><th>Joined</th></tr></thead>
+      <tbody>
+      {% for l in latest %}
+        <tr><td><a href="{{ url_for('admin.member_detail', user_id=l.user_id) }}">{{ l.full_name }}</a> <span class="small text-muted">{{ l.referral_code }}</span></td>
+          <td>{{ l.sponsor or '-' }}</td><td>{{ l.join_date|date }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const c = {{ chart|tojson }};
+new Chart(document.getElementById('salesChart'), {
+  data: { labels: c.labels, datasets: [
+    { type: 'bar', label: 'Sales (₹)', data: c.sales, backgroundColor: 'rgba(37,99,235,.75)', borderRadius: 6, yAxisID: 'y' },
+    { type: 'line', label: 'Commission paid (₹)', data: c.paid, borderColor: '#16a34a', backgroundColor: '#16a34a', cubicInterpolationMode: 'monotone', yAxisID: 'y' },
+    { type: 'line', label: 'New members', data: c.joins, borderColor: '#f5b400', backgroundColor: '#f5b400', borderDash: [5,4], cubicInterpolationMode: 'monotone', yAxisID: 'y1' }
+  ]},
+  options: { scales: { y: { beginAtZero: true, grid: { color: '#eef2f8' } },
+                       y1: { beginAtZero: true, position: 'right', grid: { display: false } },
+                       x: { grid: { display: false } } } }
+});
+new Chart(document.getElementById('levelChart'), {
+  type: 'doughnut',
+  data: { labels: {{ level_paid|map(attribute='level_no')|list|tojson }}.map(l => 'Level ' + l),
+          datasets: [{ data: {{ level_paid|map(attribute='total')|map('float')|list|tojson }},
+                       backgroundColor: ['#1d4ed8','#3b82f6','#60a5fa','#93c5fd','#bfdbfe','#dbeafe','#eff6ff'] }] },
+  options: { cutout: '55%', plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endblock %}

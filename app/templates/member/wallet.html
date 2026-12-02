@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Wallet{% endblock %}
+{% block content %}
+<div class="page-title">Wallet</div>
+<div class="page-sub">Your balance is updated automatically by database triggers when commissions or withdrawals are approved.</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat-card"><div><div class="label">Balance</div><div class="value">{{ w.balance|inr }}</div></div><div class="stat-icon bg-blue"><i class="bi bi-wallet2"></i></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div><div class="label">Available to withdraw</div><div class="value">{{ w.available|inr }}</div><div class="hint">Balance minus pending requests</div></div><div class="stat-icon bg-teal"><i class="bi bi-unlock"></i></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div><div class="label">Total earned</div><div class="value">{{ w.total_earned|inr }}</div></div><div class="stat-icon bg-green"><i class="bi bi-arrow-down-left"></i></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div><div class="label">Total withdrawn</div><div class="value">{{ w.total_withdrawn|inr }}</div></div><div class="stat-icon bg-red"><i class="bi bi-arrow-up-right"></i></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between">Transactions <a class="btn btn-primary btn-sm" href="{{ url_for('member.withdraw') }}"><i class="bi bi-box-arrow-up-right"></i> Withdraw</a></div>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Txn</th><th>Date</th><th>Description</th><th>Type</th><th class="text-end">Amount</th><th class="text-end">Balance after</th></tr></thead>
+    <tbody>
+    {% for t in txns %}
+      <tr><td class="text-muted">#{{ t.txn_id }}</td><td>{{ t.created_at|date('%d %b %Y, %I:%M %p') }}</td><td>{{ t.description }}</td>
+        <td><span class="badge-status st-{{ t.txn_type }}">{{ t.txn_type }}</span></td>
+        <td class="text-end fw-semibold {{ 'text-success' if t.txn_type == 'CREDIT' else 'text-danger' }}">{{ '+' if t.txn_type == 'CREDIT' else '-' }}{{ t.amount|inr }}</td>
+        <td class="text-end">{{ t.balance_after|inr }}</td></tr>
+    {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No transactions yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

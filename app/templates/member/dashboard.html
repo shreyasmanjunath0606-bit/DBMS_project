@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-title">Welcome, {{ s.full_name.split()[0] }} 👋</div>
+<div class="page-sub">Here is your network business overview
+  {% if sponsor %}· Sponsor: <b>{{ sponsor.full_name }}</b> ({{ sponsor.referral_code }}){% endif %}</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6 col-xl-3"><div class="card stat-card">
+    <div><div class="label">Wallet</div><div class="value">{{ s.balance|inr }}</div><div class="hint">Available: {{ s.available_balance|inr }}</div></div>
+    <div class="stat-icon bg-blue"><i class="bi bi-wallet2"></i></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card stat-card">
+    <div><div class="label">Total Income</div><div class="value">{{ s.total_earned|inr }}</div><div class="hint">Pending: {{ s.pending_income|inr }}</div></div>
+    <div class="stat-icon bg-green"><i class="bi bi-cash-stack"></i></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card stat-card">
+    <div><div class="label">Direct Team</div><div class="value">{{ s.direct_team }}</div><div class="hint">Level 1 members</div></div>
+    <div class="stat-icon bg-amber"><i class="bi bi-people-fill"></i></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card stat-card">
+    <div><div class="label">Total Team</div><div class="value">{{ s.total_team }}</div><div class="hint">All levels</div></div>
+    <div class="stat-icon bg-red"><i class="bi bi-diagram-3-fill"></i></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100">
+    <div class="card-header">Income Overview <span class="text-muted fw-normal small">· approved commissions, last 6 months</span></div>
+    <div class="card-body"><canvas id="incomeChart" height="120"></canvas></div>
+  </div></div>
+  <div class="col-lg-5"><div class="card h-100">
+    <div class="card-header"><i class="bi bi-link-45deg text-primary"></i> Your Referral Link</div>
+    <div class="card-body">
+      <p class="small text-muted mb-2">Share this link. Everyone who joins through it becomes your Level 1 member.</p>
+      <div class="input-group mb-3">
+        <input class="form-control form-control-sm" id="refLink" value="{{ ref_link }}" readonly>
+        <button class="btn btn-primary btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('refLink').value);this.innerHTML='<i class=&quot;bi bi-check2&quot;></i> Copied'"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+      <div class="row g-2">
+        <div class="col-6"><div class="mini-stat"><div class="stat-icon bg-blue"><i class="bi bi-cursor"></i></div><div><div class="small text-muted">Total Clicks</div><div class="fw-bold fs-5">{{ s.total_clicks }}</div></div></div></div>
+        <div class="col-6"><div class="mini-stat"><div class="stat-icon bg-green"><i class="bi bi-person-plus"></i></div><div><div class="small text-muted">Registrations</div><div class="fw-bold fs-5">{{ s.direct_team }}</div></div></div></div>
+      </div>
+      {% if level_split %}
+      <div class="mt-3 small">
+        <div class="text-muted mb-1">Earnings by level</div>
+        {% set mx = level_split|map(attribute='total')|max %}
+        {% for l in level_split %}
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="lvl-badge" style="width:62px">Level {{ l.level_no }}</span>
+            <div class="progress flex-grow-1" style="height:8px"><div class="progress-bar" style="width: {{ (l.total / mx * 100)|round(1) }}%"></div></div>
+            <span style="width:90px" class="text-end">{{ l.total|inr }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div></div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between">Recent Income <a href="{{ url_for('member.income') }}" class="small">View all <i class="bi bi-chevron-right"></i></a></div>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Level</th><th>From</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr><td><span class="lvl-badge">Level {{ r.level_no }}</span></td>
+          <td>{{ r.from_name }} <span class="text-muted small">{{ r.from_code }}</span></td>
+          <td class="fw-semibold text-success">{{ r.amount|inr }}</td>
+          <td><span class="badge-status st-{{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.created_at|date('%d %b %Y, %I:%M %p') }}</td></tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No income yet. Share your referral link to start earning.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('incomeChart');
+const g = ctx.getContext('2d').createLinearGradient(0, 0, 0, 260);
+g.addColorStop(0, 'rgba(37,99,235,.35)'); g.addColorStop(1, 'rgba(37,99,235,0)');
+new Chart(ctx, {
+  type: 'line',
+  data: { labels: {{ chart.labels|tojson }},
+          datasets: [{ label: 'Monthly Income (₹)', data: {{ chart.data|tojson }}, fill: true,
+                       backgroundColor: g, borderColor: '#2563eb', cubicInterpolationMode: 'monotone', pointRadius: 4,
+                       pointBackgroundColor: '#2563eb' }] },
+  options: { plugins: { legend: { display: false } },
+             scales: { y: { beginAtZero: true, grid: { color: '#eef2f8' } }, x: { grid: { display: false } } } }
+});
+</script>
+{% endblock %}

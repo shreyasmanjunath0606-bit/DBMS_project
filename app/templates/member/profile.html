@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-title">Profile</div>
+<div class="page-sub">Your account details.</div>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-body text-center">
+    <span class="avatar mb-2" style="width:72px;height:72px;font-size:24px">{{ u.full_name|initials }}</span>
+    <h5 class="fw-bold mb-0">{{ u.full_name }}</h5>
+    <div class="text-muted small mb-2">{{ u.email }}</div>
+    <span class="badge-status st-{{ u.status }}">{{ u.status }}</span>
+    <hr>
+    <div class="text-start small">
+      <div class="d-flex justify-content-between mb-1"><span class="text-muted">Referral code</span><b>{{ u.referral_code }}</b></div>
+      <div class="d-flex justify-content-between mb-1"><span class="text-muted">Sponsor</span><span>{{ u.sponsor_name or 'None (root)' }} {{ u.sponsor_code or '' }}</span></div>
+      <div class="d-flex justify-content-between mb-1"><span class="text-muted">Depth in network</span><span>{{ u.level_depth }}</span></div>
+      <div class="d-flex justify-content-between"><span class="text-muted">Joined</span><span>{{ u.join_date|date }}</span></div>
+    </div>
+  </div></div></div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Edit details</div><div class="card-body">
+      <form method="post" class="row g-3">
+        <input type="hidden" name="action" value="details">
+        <div class="col-md-6"><label class="form-label small fw-semibold">Full name</label><input class="form-control" name="full_name" value="{{ u.full_name }}" required></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Phone</label><input class="form-control" name="phone" value="{{ u.phone }}" required></div>
+        <div class="col-12"><button class="btn btn-primary">Save</button></div>
+      </form>
+    </div></div>
+    <div class="card"><div class="card-header">Change password</div><div class="card-body">
+      <form method="post" class="row g-3">
+        <input type="hidden" name="action" value="password">
+        <div class="col-md-4"><label class="form-label small fw-semibold">Current</label><input class="form-control" type="password" name="current_password" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">New</label><input class="form-control" type="password" name="new_password" minlength="6" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Confirm</label><input class="form-control" type="password" name="confirm" minlength="6" required></div>
+        <div class="col-12"><button class="btn btn-outline-primary">Update password</button></div>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

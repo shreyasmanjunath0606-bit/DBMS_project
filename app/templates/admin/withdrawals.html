@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Withdrawals{% endblock %}
+{% block content %}
+<div class="page-title">Withdrawals</div>
+<div class="page-sub">Approving runs <code>sp_process_withdrawal</code>; a trigger then debits the wallet and writes the ledger entry.</div>
+
+<div class="btn-group btn-group-sm mb-3">
+  {% for st in ['REQUESTED', 'APPROVED', 'REJECTED', 'ALL'] %}
+    <a class="btn {{ 'btn-primary' if status == st else 'btn-outline-primary' }}" href="{{ url_for('admin.withdrawals', status=st) }}">{{ st|title }}</a>
+  {% endfor %}
+</div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>ID</th><th>Member</th><th>Amount</th><th>Wallet balance</th><th>Method</th><th>Requested</th><th>Status</th><th style="min-width:300px">Action / Remark</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="text-muted">#{{ r.withdrawal_id }}</td>
+      <td>{{ r.full_name }} <span class="small text-muted">{{ r.referral_code }}</span></td>
+      <td class="fw-semibold">{{ r.amount|inr }}</td>
+      <td>{{ r.balance|inr }}</td>
+      <td>{{ r.method }}<div class="small text-muted">{{ r.account_details }}</div></td>
+      <td>{{ r.requested_at|date }}</td>
+      <td><span class="badge-status st-{{ r.status }}">{{ r.status }}</span></td>
+      <td>
+        {% if r.status == 'REQUESTED' %}
+        <form method="post" action="{{ url_for('admin.process_withdrawal', wid=r.withdrawal_id) }}" class="d-flex gap-1">
+          <input class="form-control form-control-sm" name="remark" placeholder="Remark (optional)">
+          <button name="action" value="APPROVED" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i></button>
+          <button name="action" value="REJECTED" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+        </form>
+        {% else %}<span class="small text-muted">{{ r.admin_remark or '-' }} · {{ r.processed_at|date }}</span>{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="text-center text-muted py-4">No withdrawals here.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

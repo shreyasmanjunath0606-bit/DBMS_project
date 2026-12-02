@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Packages{% endblock %}
+{% block content %}
+<div class="page-title">Packages</div>
+<div class="page-sub">Buying a package runs the <code>sp_place_order</code> procedure, which pays commissions to your upline in one transaction.</div>
+
+<div class="row g-3 mb-3">
+  {% for p in pkgs %}
+  <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body d-flex flex-column">
+    <div class="d-flex justify-content-between"><h6 class="fw-bold mb-0">{{ p.name }}</h6><span class="lvl-badge">{{ p.bv }} BV</span></div>
+    <div class="fs-3 fw-bold my-2">{{ p.price|inr(0) }}</div>
+    <p class="small text-muted flex-grow-1">{{ p.description }}</p>
+    <form method="post" action="{{ url_for('member.buy', package_id=p.package_id) }}"
+          onsubmit="return confirm('Buy {{ p.name }} for {{ p.price|inr(0) }}?')">
+      <button class="btn btn-primary w-100"><i class="bi bi-bag-plus"></i> Buy now</button>
+    </form>
+  </div></div></div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card h-100">
+    <div class="card-header">Who earns from your purchase</div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>Level</th><th>Upline member</th><th>Rate</th></tr></thead>
+      <tbody>
+      {% set rate = {} %}{% for l in levels %}{% set _ = rate.update({l.level_no: l.percentage}) %}{% endfor %}
+      {% for u in upline %}
+        <tr><td><span class="lvl-badge">Level {{ u.levels_up }}</span></td><td>{{ u.full_name }} <span class="small text-muted">{{ u.referral_code }}</span></td>
+          <td>{{ rate[u.levels_up]|float if u.levels_up in rate else 0 }}%</td></tr>
+      {% else %}
+        <tr><td colspan="3" class="text-center text-muted py-3">You are at the top of the network.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div></div>
+  <div class="col-lg-7"><div class="card h-100">
+    <div class="card-header">My orders</div>
+    <div class="table-responsive"><table class="table table-hover">
+      <thead><tr><th>Order</th><th>Package</th><th>Amount</th><th>Commissions created</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for o in orders %}
+        <tr><td>#{{ o.order_id }}</td><td>{{ o.package_name }}</td><td>{{ o.amount|inr(0) }}</td><td>{{ o.payouts }}</td><td>{{ o.order_date|date }}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No orders yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div></div>
+</div>
+{% endblock %}

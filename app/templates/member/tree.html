@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Genealogy Tree{% endblock %}
+{% macro render_node(n, is_root=false) %}
+  <li>
+    <div class="node {{ n.status }} {{ 'root' if is_root }}">
+      <a href="{{ url_for(tree_endpoint, root_id=n.user_id) }}">
+        <span class="avatar">{{ n.full_name|initials }}</span>
+        <span class="tag">{{ n.referral_code }}</span>
+        <span class="nm">{{ n.full_name }}</span>
+        {% if n.hidden %}<span class="more"><i class="bi bi-arrow-down-circle"></i> {{ n.hidden }} more below</span>{% endif %}
+      </a>
+      <div class="tip">
+        <div class="tip-h">{{ n.full_name }}</div>
+        <div class="tip-b">
+          Code: <b>{{ n.referral_code }}</b><br>
+          Joined: {{ n.join_date|date }}<br>
+          Status: <span class="badge-status st-{{ n.status }}">{{ n.status }}</span><br>
+          Direct team: {{ n.direct_team }} · Total team: {{ n.total_team }}<br>
+          Purchases: {{ n.purchases|inr(0) }}
+        </div>
+      </div>
+    </div>
+    {% if n.children %}
+      <ul>{% for c in n.children %}{{ render_node(c) }}{% endfor %}</ul>
+    {% endif %}
+  </li>
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <div class="page-title">Genealogy Tree</div>
+    <div class="page-sub mb-0">Showing {{ root.full_name }} and 3 levels below. Click any member to open their branch; hover for details.</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if parent_id %}
+      <a class="btn btn-outline-primary btn-sm" href="{{ url_for(tree_endpoint, root_id=parent_id) }}"><i class="bi bi-arrow-up"></i> Up one level</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for(tree_endpoint) }}"><i class="bi bi-house"></i> {{ 'Top' if is_admin else 'My tree' }}</a>
+    {% if is_admin %}
+    <form class="d-flex gap-1" method="get" action="{{ url_for('admin.tree') }}">
+      <input class="form-control form-control-sm" name="code" placeholder="Member code e.g. RN0012" style="width:190px">
+      <button class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="d-flex gap-3 small text-muted mb-2">
+    <span><span class="avatar" style="width:12px;height:12px;background:#22c55e"></span> Active</span>
+    <span><span class="avatar" style="width:12px;height:12px;background:#9ca3af"></span> Inactive</span>
+    <span><span class="avatar" style="width:12px;height:12px;background:#ef4444"></span> Blocked</span>
+    <span><span class="avatar" style="width:12px;height:12px;background:#f59e0b"></span> Current root</span>
+  </div>
+  <div class="tree-scroll"><div class="tree pt-5">
+    <ul>{{ render_node(root, true) }}</ul>
+  </div></div>
+</div></div>
+{% endblock %}

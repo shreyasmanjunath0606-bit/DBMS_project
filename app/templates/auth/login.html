@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Admin Login' if mode == 'admin' else 'Member Login' }}{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div style="width:100%;max-width:440px">
+    <div class="auth-brand"><i class="bi bi-diagram-3-fill"></i> Refer<span>Net</span></div>
+    <div class="card auth-card">
+      <div class="card-body p-4">
+        <ul class="nav nav-pills nav-fill mb-4 bg-light rounded-3 p-1">
+          <li class="nav-item"><a class="nav-link {{ 'active' if mode == 'member' }}" href="{{ url_for('auth.login') }}">Member</a></li>
+          <li class="nav-item"><a class="nav-link {{ 'active' if mode == 'admin' }}" href="{{ url_for('auth.admin_login') }}">Admin</a></li>
+        </ul>
+        <h5 class="fw-bold mb-1">{{ 'Admin sign in' if mode == 'admin' else 'Welcome back' }}</h5>
+        <p class="text-muted small mb-3">{{ 'Manage members, commissions and payouts.' if mode == 'admin' else 'Sign in to view your team and earnings.' }}</p>
+
+        {% with msgs = get_flashed_messages(with_categories=true) %}
+          {% for cat, msg in msgs %}<div class="alert alert-{{ cat }} py-2 small">{{ msg }}</div>{% endfor %}
+        {% endwith %}
+
+        <form method="post">
+          {% if mode == 'admin' %}
+            <label class="form-label small fw-semibold">Username</label>
+            <input class="form-control mb-3" name="username" required autofocus>
+          {% else %}
+            <label class="form-label small fw-semibold">Email</label>
+            <input class="form-control mb-3" type="email" name="email" required autofocus>
+          {% endif %}
+          <label class="form-label small fw-semibold">Password</label>
+          <input class="form-control mb-4" type="password" name="password" required>
+          <button class="btn btn-primary w-100 py-2 fw-semibold">Sign in</button>
+        </form>
+        {% if mode == 'member' %}
+          <p class="text-center small text-muted mt-3 mb-0">New here? You need a sponsor's referral link to
+            <a href="{{ url_for('auth.register') }}">register</a>.</p>
+        {% endif %}
+        <div class="mt-3 p-2 bg-light rounded small text-muted">
+          <i class="bi bi-info-circle"></i> Demo:
+          {% if mode == 'admin' %}<code>admin</code> / <code>admin123</code>
+          {% else %}<code>arjun@refernet.test</code> / <code>password123</code>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

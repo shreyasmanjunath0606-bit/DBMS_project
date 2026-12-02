@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block content %}
+<div class="page-title">Audit Log</div>
+<div class="page-sub">Every row here was written automatically by a database trigger, not by the application.</div>
+
+<div class="btn-group btn-group-sm mb-3 flex-wrap">
+  <a class="btn {{ 'btn-primary' if not table else 'btn-outline-primary' }}" href="{{ url_for('admin.audit') }}">All</a>
+  {% for t in tables %}<a class="btn {{ 'btn-primary' if table == t else 'btn-outline-primary' }}" href="{{ url_for('admin.audit', table=t) }}">{{ t }}</a>{% endfor %}
+</div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover table-sm">
+  <thead><tr><th>Log</th><th>Time</th><th>Table</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td class="text-muted">{{ r.log_id }}</td><td>{{ r.logged_at|date('%d %b %Y %H:%M:%S') }}</td>
+      <td><code>{{ r.table_name }}</code></td><td><span class="lvl-badge">{{ r.action }}</span></td>
+      <td>{{ r.record_id }}</td><td>{{ r.details }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Commissions{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+  <div><div class="page-title">Commissions</div>
+    <div class="page-sub mb-0">Referral tracked → Commission created → <b>Admin approves</b> → Wallet credited (trigger)</div></div>
+  {% if counts.PENDING %}
+  <form method="post" action="{{ url_for('admin.approve_all') }}" onsubmit="return confirm('Approve all {{ counts.PENDING.n }} pending commissions?')">
+    <button class="btn btn-success btn-sm"><i class="bi bi-check2-all"></i> Approve all pending ({{ counts.PENDING.n }})</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="btn-group btn-group-sm mb-3">
+  {% for st in ['PENDING', 'APPROVED', 'REJECTED', 'ALL'] %}
+    <a class="btn {{ 'btn-primary' if status == st else 'btn-outline-primary' }}" href="{{ url_for('admin.commissions', status=st) }}">
+      {{ st|title }} {% if st in counts %}<span class="badge bg-light text-dark ms-1">{{ counts[st].n }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>ID</th><th>Earner</th><th>From</th><th>Order</th><th>Level</th><th>Rate</th><th>Amount</th><th>Status</th><th>Created</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="text-muted">CMT-{{ r.commission_id }}</td>
+      <td><div class="d-flex align-items-center gap-2"><span class="avatar" style="width:28px;height:28px;font-size:10px">{{ r.earner_name|initials }}</span>{{ r.earner_name }}</div></td>
+      <td>{{ r.from_name }} <span class="small text-muted">{{ r.from_code }}</span></td>
+      <td>#{{ r.order_id }} · {{ r.package_name }}</td>
+      <td><span class="lvl-badge">L{{ r.level_no }}</span></td>
+      <td>{{ r.percentage|float }}%</td>
+      <td class="fw-semibold">{{ r.amount|inr }}</td>
+      <td><span class="badge-status st-{{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.created_at|date }}</td>
+      <td class="text-end text-nowrap">
+        {% if r.status == 'PENDING' %}
+          <form method="post" action="{{ url_for('admin.process_commission', cid=r.commission_id, action='approved') }}" class="d-inline"><button class="btn btn-sm btn-success" title="Approve"><i class="bi bi-check-lg"></i></button></form>
+          <form method="post" action="{{ url_for('admin.process_commission', cid=r.commission_id, action='rejected') }}" class="d-inline"><button class="btn btn-sm btn-outline-danger" title="Reject"><i class="bi bi-x-lg"></i></button></form>
+        {% else %}<span class="small text-muted">{{ r.processed_at|date }}</span>{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="10" class="text-center text-muted py-4">Nothing here.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}
